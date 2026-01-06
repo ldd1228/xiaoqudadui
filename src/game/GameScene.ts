@@ -68,6 +68,11 @@ export class GameScene extends Phaser.Scene {
     // 初始化网格（如果还没有网格状态）
     if (this.grid.length === 0) {
       this.initializeGrid();
+    } else {
+      // 如果有网格状态，只初始化 tiles 数组
+      this.tiles = Array(GAME_CONFIG.GRID_SIZE)
+        .fill(null)
+        .map(() => Array(GAME_CONFIG.GRID_SIZE).fill(null));
     }
     
     // 创建瓦片显示

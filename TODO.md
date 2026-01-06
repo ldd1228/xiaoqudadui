@@ -178,6 +178,11 @@
    - LevelCompletePage 传递网格状态到下一关
    - 重玩本关时不传递网格状态，从头开始
 
+4. **修复网格状态恢复错误**
+   - 修复当传入 gridState 时 tiles 数组未初始化的问题
+   - 确保在有网格状态时也正确初始化 tiles 数组
+   - 解决 `Cannot read properties of undefined (reading '0')` 错误
+
 ### 最新修复（2026-01-07 第一轮）
 1. **用户头像和昵称编辑功能**
    - 创建了 ProfileEditPage 个人资料编辑页面
