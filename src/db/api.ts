@@ -99,6 +99,40 @@ export async function getCustomIcons(userId: string) {
   return Array.isArray(data) ? data : [];
 }
 
+export async function uploadCustomIcon(userId: string, file: File) {
+  // 生成文件名
+  const fileExt = file.name.split('.').pop();
+  const fileName = `icon_${userId}_${Date.now()}.${fileExt}`;
+
+  // 上传到 Supabase Storage
+  const { data: uploadData, error: uploadError } = await supabase.storage
+    .from('app_8r310b5d1b7l_icons')
+    .upload(fileName, file, {
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (uploadError) throw uploadError;
+
+  // 获取公开 URL
+  const { data: { publicUrl } } = supabase.storage
+    .from('app_8r310b5d1b7l_icons')
+    .getPublicUrl(uploadData.path);
+
+  // 保存到数据库
+  const { data, error } = await supabase
+    .from('custom_icons')
+    .insert({
+      user_id: userId,
+      icon_url: publicUrl,
+    })
+    .select()
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as CustomIcon;
+}
+
 export async function createCustomIcon(
   userId: string,
   imageUrl: string,
@@ -220,13 +254,14 @@ export async function getFriends(userId: string) {
   return Array.isArray(data) ? data : [];
 }
 
-export async function addFriend(userId: string, friendId: string, friendNickname?: string) {
+export async function addFriend(userId: string, friendId: string, friendNickname?: string, friendPhone?: string) {
   const { data, error } = await supabase
     .from('friends')
     .insert({
       user_id: userId,
       friend_id: friendId,
       friend_nickname: friendNickname || null,
+      friend_phone: friendPhone || null,
     })
     .select()
     .maybeSingle();

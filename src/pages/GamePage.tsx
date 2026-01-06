@@ -58,16 +58,19 @@ export default function GamePage() {
         handleGameOver();
       },
       onFirstMerge: (level: number) => {
+        // 记录首次合成（用于成就系统）
         if (isFirstMerge(level)) {
           setFirstMergeFlag(level);
-          setCelebrationLevel(level);
-          setShowCelebration(true);
-          
-          // 3 秒后自动关闭
-          setTimeout(() => {
-            setShowCelebration(false);
-          }, 3000);
         }
+        
+        // 每次合成都显示庆祝特效
+        setCelebrationLevel(level);
+        setShowCelebration(true);
+        
+        // 2 秒后自动关闭
+        setTimeout(() => {
+          setShowCelebration(false);
+        }, 2000);
       },
     });
 

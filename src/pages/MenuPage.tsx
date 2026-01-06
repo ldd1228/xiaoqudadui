@@ -20,10 +20,21 @@ export default function MenuPage() {
       {/* 顶部用户信息 */}
       <div className="bg-white shadow-sm">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white text-xl font-bold">
-              {isGuest ? '游' : (profile?.nickname?.[0] || '用')}
-            </div>
+          <button
+            onClick={() => !isGuest && navigate('/profile-edit')}
+            className={`flex items-center space-x-3 ${!isGuest ? 'hover:bg-gray-50 rounded-lg p-2 -m-2 transition-colors' : ''}`}
+          >
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt="头像"
+                className="w-12 h-12 rounded-full object-cover"
+              />
+            ) : (
+              <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white text-xl font-bold">
+                {isGuest ? '游' : (profile?.nickname?.[0] || '用')}
+              </div>
+            )}
             <div>
               <div className="font-semibold text-gray-800">
                 {isGuest ? '游客模式' : (profile?.nickname || '未设置昵称')}
@@ -34,7 +45,7 @@ export default function MenuPage() {
                 </div>
               )}
             </div>
-          </div>
+          </button>
           
           <div className="flex items-center space-x-2">
             {isGuest ? (

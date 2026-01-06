@@ -9,6 +9,7 @@ export interface Profile {
   id: string;
   phone: string | null;
   nickname: string | null;
+  avatar_url: string | null;
   role: UserRole;
   created_at: string;
 }
@@ -27,9 +28,7 @@ export interface GameProgress {
 export interface CustomIcon {
   id: string;
   user_id: string;
-  image_url: string;
-  level: number; // 1-8
-  name: string | null;
+  icon_url: string;
   created_at: string;
 }
 
@@ -50,6 +49,7 @@ export interface Friend {
   user_id: string;
   friend_id: string;
   friend_nickname: string | null;
+  friend_phone: string | null;
   created_at: string;
 }
 

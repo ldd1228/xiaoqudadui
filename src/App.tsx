@@ -7,6 +7,7 @@ import SplashPage from '@/pages/SplashPage';
 import LoginPage from '@/pages/LoginPage';
 import MigrateDataPage from '@/pages/MigrateDataPage';
 import MenuPage from '@/pages/MenuPage';
+import ProfileEditPage from '@/pages/ProfileEditPage';
 import ModeSelectPage from '@/pages/ModeSelectPage';
 import LevelMapPage from '@/pages/LevelMapPage';
 import GamePage from '@/pages/GamePage';
@@ -34,6 +35,9 @@ function App() {
             
             {/* 主菜单 */}
             <Route path="/menu" element={<MenuPage />} />
+            
+            {/* 个人资料 */}
+            <Route path="/profile-edit" element={<ProfileEditPage />} />
             
             {/* 游戏流程 */}
             <Route path="/mode-select" element={<ModeSelectPage />} />
