@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Upload, Image as ImageIcon, Loader2, Trash2, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getCustomIcons, uploadCustomIcon, deleteCustomIcon } from '@/db/api';
 import { compressImage, sanitizeFileName } from '@/utils/imageCompression';
@@ -13,8 +13,10 @@ export default function IconsPage() {
   const [activeTab, setActiveTab] = useState<'preset' | 'custom'>('preset');
   const [customIcons, setCustomIcons] = useState<CustomIcon[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadingLevel, setUploadingLevel] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const selectedLevelRef = useRef<number>(1);
 
   useEffect(() => {
     if (activeTab === 'custom' && user) {
@@ -36,17 +38,20 @@ export default function IconsPage() {
     }
   };
 
-  const handleUploadClick = () => {
+  const handleUploadClick = (level: number) => {
     if (isGuest) {
       alert('游客模式无法上传图标，请先登录');
       return;
     }
+    selectedLevelRef.current = level;
     fileInputRef.current?.click();
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+
+    const level = selectedLevelRef.current;
 
     // 验证文件类型
     const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -57,6 +62,9 @@ export default function IconsPage() {
 
     try {
       setUploading(true);
+      setUploadingLevel(level);
+
+      console.log(`开始上传图标 - 等级: ${level}, 文件: ${file.name}, 大小: ${(file.size / 1024).toFixed(2)} KB`);
 
       // 压缩图片
       const compressedFile = await compressImage(file, {
@@ -65,12 +73,16 @@ export default function IconsPage() {
         useWebWorker: true,
       });
 
+      console.log(`图片压缩完成 - 压缩后大小: ${(compressedFile.size / 1024).toFixed(2)} KB`);
+
       // 上传图标
-      await uploadCustomIcon(user.id, compressedFile);
-      alert(`图标上传成功！文件大小：${(compressedFile.size / 1024).toFixed(2)} KB`);
+      await uploadCustomIcon(user.id, compressedFile, level);
+      
+      console.log(`图标上传成功 - 等级: ${level}`);
+      alert(`LV${level} 图标上传成功！`);
       
       // 重新加载列表
-      loadCustomIcons();
+      await loadCustomIcons();
       
       // 清空文件输入
       if (fileInputRef.current) {
@@ -78,14 +90,16 @@ export default function IconsPage() {
       }
     } catch (error) {
       console.error('图标上传失败:', error);
-      alert('图标上传失败，请重试');
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      alert(`图标上传失败: ${errorMessage}`);
     } finally {
       setUploading(false);
+      setUploadingLevel(null);
     }
   };
 
-  const handleDeleteIcon = async (iconId: string) => {
-    if (!confirm('确定要删除这个图标吗？')) return;
+  const handleDeleteIcon = async (iconId: string, level: number) => {
+    if (!confirm(`确定要删除 LV${level} 的图标吗？`)) return;
 
     try {
       await deleteCustomIcon(iconId);
@@ -95,6 +109,11 @@ export default function IconsPage() {
       console.error('删除图标失败:', error);
       alert('删除失败，请重试');
     }
+  };
+
+  // 获取指定等级的图标
+  const getIconForLevel = (level: number) => {
+    return customIcons.find(icon => icon.level === level);
   };
 
   return (
@@ -171,25 +190,14 @@ export default function IconsPage() {
           </div>
         ) : (
           <div className="bg-white rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">自定义图标</h2>
-              <button
-                onClick={handleUploadClick}
-                disabled={uploading}
-                className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {uploading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>上传中...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    <span>上传图标</span>
-                  </>
-                )}
-              </button>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-gray-800 mb-2">自定义图标套装</h2>
+              <p className="text-sm text-gray-600">
+                为每个等级上传一个图标，共需 8 个图标才能开始游戏
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                支持 JPG、PNG、GIF、WEBP 格式，最大 1MB
+              </p>
             </div>
 
             <input
@@ -205,36 +213,92 @@ export default function IconsPage() {
                 <Loader2 className="w-8 h-8 mx-auto mb-4 animate-spin text-gray-400" />
                 <p className="text-gray-500">加载中...</p>
               </div>
-            ) : customIcons.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                <ImageIcon className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                <p>还没有自定义图标</p>
-                <p className="text-sm mt-2">点击上传按钮添加你的图标</p>
-                <p className="text-xs mt-4 text-gray-400">
-                  支持 JPG、PNG、GIF、WEBP 格式，最大 1MB
-                </p>
-              </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {customIcons.map((icon) => (
-                  <div key={icon.id} className="relative group">
-                    <div className="w-full aspect-square bg-gray-100 rounded-lg overflow-hidden border-2 border-gray-200">
-                      <img
-                        src={icon.icon_url}
-                        alt="自定义图标"
-                        className="w-full h-full object-cover"
-                      />
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((level) => {
+                  const icon = getIconForLevel(level);
+                  const isUploading = uploadingLevel === level;
+                  
+                  return (
+                    <div key={level} className="text-center">
+                      <div className="relative group">
+                        {icon ? (
+                          <>
+                            <div className="w-full aspect-square bg-gray-100 rounded-lg overflow-hidden border-2 border-blue-300">
+                              <img
+                                src={icon.icon_url}
+                                alt={`LV${level}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <button
+                              onClick={() => handleDeleteIcon(icon.id, level)}
+                              className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                              title="删除图标"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleUploadClick(level)}
+                              disabled={uploading}
+                              className="absolute bottom-2 right-2 w-8 h-8 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg disabled:opacity-50"
+                              title="更换图标"
+                            >
+                              <Upload className="w-4 h-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => handleUploadClick(level)}
+                            disabled={uploading}
+                            className="w-full aspect-square bg-gray-100 hover:bg-gray-200 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isUploading ? (
+                              <>
+                                <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-2" />
+                                <span className="text-xs text-gray-600">上传中...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-8 h-8 text-gray-400 mb-2" />
+                                <span className="text-xs text-gray-600">点击上传</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      <div className="text-sm font-medium text-gray-800 mt-2">LV{level}</div>
                     </div>
-                    <button
-                      onClick={() => handleDeleteIcon(icon.id)}
-                      className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
+
+            {/* 进度提示 */}
+            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-gray-700">完成进度</span>
+                <span className="text-sm font-bold text-blue-600">
+                  {customIcons.length} / 8
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${(customIcons.length / 8) * 100}%` }}
+                />
+              </div>
+              {customIcons.length < 8 && (
+                <p className="text-xs text-gray-600 mt-2">
+                  还需上传 {8 - customIcons.length} 个图标才能开始游戏
+                </p>
+              )}
+              {customIcons.length === 8 && (
+                <p className="text-xs text-green-600 mt-2 font-medium">
+                  ✓ 图标已全部上传，可以开始游戏了！
+                </p>
+              )}
+            </div>
           </div>
         )}
       </div>

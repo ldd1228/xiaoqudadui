@@ -93,16 +93,30 @@ export async function getCustomIcons(userId: string) {
     .from('custom_icons')
     .select('*')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .order('level', { ascending: true });
   
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
 
-export async function uploadCustomIcon(userId: string, file: File) {
+// 获取自定义图标 URL 映射（用于游戏）
+export async function getCustomIconUrls(userId: string): Promise<Record<number, string>> {
+  const icons = await getCustomIcons(userId);
+  const urlMap: Record<number, string> = {};
+  
+  icons.forEach(icon => {
+    if (icon.level) {
+      urlMap[icon.level] = icon.icon_url;
+    }
+  });
+  
+  return urlMap;
+}
+
+export async function uploadCustomIcon(userId: string, file: File, level: number) {
   // 生成文件名
   const fileExt = file.name.split('.').pop();
-  const fileName = `icon_${userId}_${Date.now()}.${fileExt}`;
+  const fileName = `icon_${userId}_lv${level}_${Date.now()}.${fileExt}`;
 
   // 上传到 Supabase Storage
   const { data: uploadData, error: uploadError } = await supabase.storage
@@ -112,12 +126,40 @@ export async function uploadCustomIcon(userId: string, file: File) {
       upsert: false,
     });
 
-  if (uploadError) throw uploadError;
+  if (uploadError) {
+    console.error('Storage upload error:', uploadError);
+    throw new Error(`图片上传失败: ${uploadError.message}`);
+  }
 
   // 获取公开 URL
   const { data: { publicUrl } } = supabase.storage
     .from('app_8r310b5d1b7l_icons')
     .getPublicUrl(uploadData.path);
+
+  // 检查该等级是否已有图标
+  const { data: existingIcon } = await supabase
+    .from('custom_icons')
+    .select('id, icon_url')
+    .eq('user_id', userId)
+    .eq('level', level)
+    .maybeSingle();
+
+  // 如果已有图标，先删除旧的
+  if (existingIcon) {
+    // 从 URL 中提取文件路径
+    const oldPath = existingIcon.icon_url.split('/').pop();
+    if (oldPath) {
+      await supabase.storage
+        .from('app_8r310b5d1b7l_icons')
+        .remove([oldPath]);
+    }
+    
+    // 删除数据库记录
+    await supabase
+      .from('custom_icons')
+      .delete()
+      .eq('id', existingIcon.id);
+  }
 
   // 保存到数据库
   const { data, error } = await supabase
@@ -125,11 +167,16 @@ export async function uploadCustomIcon(userId: string, file: File) {
     .insert({
       user_id: userId,
       icon_url: publicUrl,
+      level,
     })
     .select()
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    console.error('Database insert error:', error);
+    throw new Error(`保存图标信息失败: ${error.message}`);
+  }
+  
   return data as CustomIcon;
 }
 

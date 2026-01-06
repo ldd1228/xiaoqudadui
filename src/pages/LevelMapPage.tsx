@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { getGameProgress } from '@/db/api';
+import { getGameProgress, getCustomIconUrls } from '@/db/api';
 import { getLocalGameData } from '@/utils/localStorage';
 import { LEVELS } from '@/config/gameConfig';
 import { Play, Lock, Star, ArrowLeft } from 'lucide-react';
@@ -43,16 +43,43 @@ export default function LevelMapPage() {
     }
   };
 
-  const handleStartLevel = (level: number) => {
+  const handleStartLevel = async (level: number) => {
     if (level > currentLevel) return;
 
-    navigate('/game', {
-      state: {
-        mode,
-        currentLevel: level,
-        totalScore,
-      },
-    });
+    // 如果是自定义模式，检查图标是否完整
+    if (mode === 'custom' && user) {
+      try {
+        const customIconUrls = await getCustomIconUrls(user.id);
+        const iconCount = Object.keys(customIconUrls).length;
+        
+        if (iconCount < 8) {
+          alert(`自定义图标不完整！\n\n当前已上传 ${iconCount} 个图标，还需上传 ${8 - iconCount} 个图标。\n\n请前往"图标管理"页面上传全部 8 个等级的图标。`);
+          return;
+        }
+
+        // 图标完整，开始游戏
+        navigate('/game', {
+          state: {
+            mode,
+            currentLevel: level,
+            totalScore,
+            customIconUrls,
+          },
+        });
+      } catch (error) {
+        console.error('加载自定义图标失败:', error);
+        alert('加载自定义图标失败，请重试');
+      }
+    } else {
+      // 预置模式或游客模式，直接开始
+      navigate('/game', {
+        state: {
+          mode,
+          currentLevel: level,
+          totalScore,
+        },
+      });
+    }
   };
 
   if (loading) {

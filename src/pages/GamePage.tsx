@@ -108,7 +108,7 @@ export default function GamePage() {
       updateLocalProgress(mode, currentLevel + 1, finalScore);
     }
 
-    // 显示胜利弹窗，传递网格状态
+    // 显示胜利弹窗，传递网格状态和自定义图标
     setTimeout(() => {
       navigate('/level-complete', {
         state: {
@@ -117,6 +117,7 @@ export default function GamePage() {
           nextLevel: currentLevel + 1,
           score: finalScore,
           gridState: currentGridState, // 传递网格状态到下一关
+          customIconUrls, // 传递自定义图标
         },
       });
     }, 500);

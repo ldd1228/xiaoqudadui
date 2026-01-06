@@ -29,6 +29,7 @@ export interface CustomIcon {
   id: string;
   user_id: string;
   icon_url: string;
+  level?: number; // 1-8，对应游戏等级
   created_at: string;
 }
 
