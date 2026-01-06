@@ -308,15 +308,33 @@ export class GameScene extends Phaser.Scene {
         // 创建新瓦片
         if (level !== null) {
           const key = this.mode === 'preset' ? `preset_lv${level}` : `custom_lv${level}`;
+          
+          // 检查纹理是否存在
+          if (!this.textures.exists(key)) {
+            console.error(`纹理不存在: ${key}`);
+            continue;
+          }
+          
           const tile = this.add.image(x, y, key);
-          tile.setDisplaySize(GAME_CONFIG.CELL_SIZE, GAME_CONFIG.CELL_SIZE);
+          
+          // 确保图标居中
+          tile.setOrigin(0.5, 0.5);
+          
+          // 计算缩放比例（保持宽高比）
+          const texture = tile.texture;
+          const frame = tile.frame;
+          const originalWidth = frame.width;
+          const originalHeight = frame.height;
+          const scale = GAME_CONFIG.CELL_SIZE / Math.max(originalWidth, originalHeight);
+          
           this.tiles[row][col] = tile;
 
-          // 添加弹入动画
+          // 添加弹入动画（从 0 缩放到目标大小）
           tile.setScale(0);
           this.tweens.add({
             targets: tile,
-            scale: 1,
+            scaleX: scale,
+            scaleY: scale,
             duration: 200,
             ease: 'Back.easeOut',
           });

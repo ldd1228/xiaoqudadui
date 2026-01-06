@@ -146,6 +146,13 @@
 
 ## Notes
 
+### 已修复的问题
+1. **图标尺寸异常问题**（2026-01-07）
+   - 问题：LV3 及以上等级的图标被放大到整个游戏画布
+   - 原因：使用 `setDisplaySize()` 后又使用 `setScale()` 导致冲突
+   - 解决：改为只使用 `setScale()`，根据原始图片尺寸计算正确的缩放比例
+   - 修改文件：`src/game/GameScene.ts` 的 `updateTiles()` 方法
+
 ### 技术栈
 - **前端框架**: React 19 + TypeScript
 - **游戏引擎**: Phaser 3.90
