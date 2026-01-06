@@ -231,6 +231,8 @@ export class GameScene extends Phaser.Scene {
           const newLevel = filtered[i]! + 1;
           result.push(newLevel);
           
+          console.log('🔄 合成成功，新等级:', newLevel);
+          
           // 播放合成音效
           audioManager.playMerge(newLevel);
           
@@ -239,7 +241,10 @@ export class GameScene extends Phaser.Scene {
           
           // 触发首次合成事件
           if (this.onFirstMerge) {
+            console.log('📢 调用 onFirstMerge 回调');
             this.onFirstMerge(newLevel);
+          } else {
+            console.warn('⚠️ onFirstMerge 回调未定义');
           }
           
           i += 2;

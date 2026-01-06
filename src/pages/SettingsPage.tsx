@@ -1,11 +1,21 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Volume2, VolumeX, Info } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Info, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
+import { STORAGE_KEYS } from '@/config/gameConfig';
+import { audioManager } from '@/utils/AudioManager';
 
 export default function SettingsPage() {
   const navigate = useNavigate();
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
+
+  const handleResetFirstMerge = () => {
+    if (confirm('确定要重置首次合成记录吗？重置后可以再次看到恭喜特效。')) {
+      localStorage.removeItem(STORAGE_KEYS.FIRST_MERGE_FLAGS);
+      audioManager.playClick();
+      alert('首次合成记录已重置！');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-blue-50 to-orange-100 p-4">
@@ -87,6 +97,20 @@ export default function SettingsPage() {
               <div className="text-left">
                 <div className="font-semibold text-gray-800">关于游戏</div>
                 <div className="text-sm text-gray-600">版本 1.0.0</div>
+              </div>
+            </div>
+          </button>
+
+          {/* 重置首次合成记录 */}
+          <button 
+            onClick={handleResetFirstMerge}
+            className="p-6 flex items-center justify-between w-full hover:bg-gray-50 transition-colors"
+          >
+            <div className="flex items-center space-x-3">
+              <RotateCcw className="w-6 h-6 text-orange-600" />
+              <div className="text-left">
+                <div className="font-semibold text-gray-800">重置恭喜特效</div>
+                <div className="text-sm text-gray-600">清除首次合成记录</div>
               </div>
             </div>
           </button>

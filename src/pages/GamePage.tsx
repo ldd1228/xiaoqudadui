@@ -20,6 +20,11 @@ export default function GamePage() {
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationName, setCelebrationName] = useState('');
 
+  // 监控庆祝特效状态
+  useEffect(() => {
+    console.log('🎊 showCelebration 状态变化:', showCelebration, '名称:', celebrationName);
+  }, [showCelebration, celebrationName]);
+
   const state = location.state as { 
     mode: GameMode; 
     currentLevel: number; 
@@ -71,8 +76,13 @@ export default function GamePage() {
         handleGameOver();
       },
       onFirstMerge: (level: number) => {
+        console.log('🎉 onFirstMerge 被调用，等级:', level);
+        
         // 只在首次合成时显示庆祝特效
-        if (isFirstMerge(level)) {
+        const isFirst = isFirstMerge(level);
+        console.log('是否首次合成:', isFirst);
+        
+        if (isFirst) {
           setFirstMergeFlag(level);
           
           // 播放庆祝音效
@@ -80,12 +90,16 @@ export default function GamePage() {
           
           // 获取图标名称
           const iconName = PRESET_ICON_NAMES[`lv${level}` as keyof typeof PRESET_ICON_NAMES] || `LV${level}`;
+          console.log('图标名称:', iconName);
+          
           setCelebrationName(iconName);
           setShowCelebration(true);
+          console.log('✅ 显示庆祝特效');
           
           // 2 秒后自动关闭
           setTimeout(() => {
             setShowCelebration(false);
+            console.log('❌ 关闭庆祝特效');
           }, 2000);
         }
       },
