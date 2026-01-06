@@ -16,6 +16,7 @@ export default function GameOverPage() {
   const { mode, currentLevel, score, customIconUrls } = state || {};
 
   const handleRetry = () => {
+    // 重玩当前关卡（已经是回退后的关卡）
     navigate('/game', {
       state: {
         mode,
@@ -41,12 +42,14 @@ export default function GameOverPage() {
 
           {/* 标题 */}
           <h1 className="text-3xl font-bold text-gray-800 mb-2">游戏结束</h1>
-          <p className="text-gray-600 mb-6">无法继续移动了</p>
+          <p className="text-gray-600 mb-6">无法继续移动了，已回退到上一关</p>
 
           {/* 分数 */}
           <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl p-6 mb-6">
-            <div className="text-sm text-gray-600 mb-1">当前分数</div>
-            <div className="text-4xl font-bold text-gray-700">{score}</div>
+            <div className="text-sm text-gray-600 mb-1">当前进度</div>
+            <div className="text-2xl font-bold text-gray-700 mb-2">关卡 {currentLevel}</div>
+            <div className="text-sm text-gray-600 mb-1">累计分数</div>
+            <div className="text-3xl font-bold text-orange-500">{score}</div>
           </div>
 
           {/* 按钮 */}
@@ -56,7 +59,7 @@ export default function GameOverPage() {
               className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center space-x-2"
             >
               <RotateCcw className="w-5 h-5" />
-              <span>重试</span>
+              <span>重玩关卡 {currentLevel}</span>
             </button>
 
             <button

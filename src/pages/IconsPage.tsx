@@ -31,7 +31,23 @@ export default function IconsPage() {
     try {
       setLoading(true);
       const data = await getCustomIcons(user.id);
-      setCustomIcons(data);
+      
+      // 去重：每个等级只保留最新的一个图标
+      const uniqueIcons: CustomIcon[] = [];
+      const levelMap = new Map<number, CustomIcon>();
+      
+      data.forEach(icon => {
+        if (icon.level) {
+          const existing = levelMap.get(icon.level);
+          if (!existing || new Date(icon.created_at || 0) > new Date(existing.created_at || 0)) {
+            levelMap.set(icon.level, icon);
+          }
+        }
+      });
+      
+      levelMap.forEach(icon => uniqueIcons.push(icon));
+      
+      setCustomIcons(uniqueIcons);
     } catch (error) {
       console.error('加载自定义图标失败:', error);
     } finally {
@@ -225,28 +241,7 @@ export default function IconsPage() {
         ) : (
           <div className="bg-white rounded-xl shadow-lg p-6">
             <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-lg font-semibold text-gray-800">自定义图标套装</h2>
-                {customIcons.length === 8 && (
-                  <button
-                    onClick={handleShare}
-                    disabled={sharing}
-                    className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {sharing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>分享中...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-4 h-4" />
-                        <span>分享套装</span>
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
+              <h2 className="text-lg font-semibold text-gray-800 mb-2">自定义图标套装</h2>
               <p className="text-sm text-gray-600">
                 为每个等级上传一个图标，共需 8 个图标才能开始游戏
               </p>
@@ -343,17 +338,39 @@ export default function IconsPage() {
                   style={{ width: `${(customIcons.length / 8) * 100}%` }}
                 />
               </div>
-              {customIcons.length < 8 && (
+              {customIcons.length < 8 ? (
                 <p className="text-xs text-gray-600 mt-2">
                   还需上传 {8 - customIcons.length} 个图标才能开始游戏
                 </p>
-              )}
-              {customIcons.length === 8 && (
+              ) : (
                 <p className="text-xs text-green-600 mt-2 font-medium">
-                  ✓ 图标已全部上传，可以开始游戏了！
+                  ✓ 图标已完整，可以开始游戏或分享给好友
                 </p>
               )}
             </div>
+
+            {/* 分享按钮 */}
+            {customIcons.length === 8 && (
+              <div className="mt-4">
+                <button
+                  onClick={handleShare}
+                  disabled={sharing}
+                  className="w-full px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                >
+                  {sharing ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>分享中...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-5 h-5" />
+                      <span>分享图标套装给好友</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

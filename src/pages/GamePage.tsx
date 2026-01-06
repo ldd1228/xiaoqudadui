@@ -124,13 +124,22 @@ export default function GamePage() {
   };
 
   const handleGameOver = () => {
+    // 计算上一关的分数（回退到上一关）
+    const previousLevel = Math.max(1, currentLevel - 1);
+    let previousScore = 0;
+    
+    // 计算前 previousLevel - 1 关的总分
+    for (let i = 0; i < previousLevel - 1; i++) {
+      previousScore += LEVELS[i].targetScore;
+    }
+    
     // 显示失败弹窗
     setTimeout(() => {
       navigate('/game-over', {
         state: {
           mode,
-          currentLevel,
-          score,
+          currentLevel: previousLevel, // 回退到上一关
+          score: previousScore, // 使用上一关的分数
           customIconUrls, // 传递自定义图标
         },
       });
