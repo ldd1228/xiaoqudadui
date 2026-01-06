@@ -2,7 +2,7 @@ import type { LevelConfig, AchievementDefinition } from '@/types/types';
 
 // 游戏配置
 export const GAME_CONFIG = {
-  GRID_SIZE: 6,
+  GRID_SIZE: 5, // 改为 5x5 网格，增加难度
   CELL_SIZE: 80,
   SWIPE_THRESHOLD: 50,
   MAX_LEVEL: 8,

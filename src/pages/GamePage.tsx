@@ -131,6 +131,7 @@ export default function GamePage() {
           mode,
           currentLevel,
           score,
+          customIconUrls, // 传递自定义图标
         },
       });
     }, 500);

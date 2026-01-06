@@ -10,9 +10,10 @@ export default function GameOverPage() {
     mode: GameMode;
     currentLevel: number;
     score: number;
+    customIconUrls?: Record<number, string>;
   };
 
-  const { mode, currentLevel, score } = state || {};
+  const { mode, currentLevel, score, customIconUrls } = state || {};
 
   const handleRetry = () => {
     navigate('/game', {
@@ -20,6 +21,7 @@ export default function GameOverPage() {
         mode,
         currentLevel,
         totalScore: score,
+        customIconUrls, // 传递自定义图标
       },
     });
   };

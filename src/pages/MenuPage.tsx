@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { Play, Image, Users, Trophy, Settings, LogOut, User } from 'lucide-react';
+import { Play, Image, Users, Trophy, Settings, LogOut, User, Download } from 'lucide-react';
 
 export default function MenuPage() {
   const navigate = useNavigate();
@@ -107,6 +107,22 @@ export default function MenuPage() {
               <div className="text-left">
                 <div className="text-xl font-bold text-gray-800">图标管理</div>
                 <div className="text-sm text-gray-600">自定义游戏图标</div>
+              </div>
+            </div>
+          </button>
+
+          {/* 接收图标 */}
+          <button
+            onClick={() => navigate('/receive-icons')}
+            className="bg-white hover:bg-teal-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
+          >
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-teal-400 to-teal-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                <Download className="w-8 h-8 text-white" />
+              </div>
+              <div className="text-left">
+                <div className="text-xl font-bold text-gray-800">接收图标</div>
+                <div className="text-sm text-gray-600">输入分享码获取图标</div>
               </div>
             </div>
           </button>

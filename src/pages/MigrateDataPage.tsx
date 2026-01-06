@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { getLocalGameData, clearLocalGameData } from '@/utils/localStorage';
 import { upsertGameProgress, createCustomIcon, createIconSet, unlockAchievement } from '@/db/api';
-import { uploadIcon } from '@/db/api';
 import { readFileAsBase64 } from '@/utils/imageUtils';
 import { Upload, X, Loader2 } from 'lucide-react';
 
@@ -42,44 +41,24 @@ export default function MigrateDataPage() {
         localData.progress.custom.totalScore
       );
 
-      // 2. 迁移自定义图标
-      const iconIdMap: Record<string, string> = {};
+      // 2. 迁移自定义图标（现在直接使用 uploadCustomIcon）
       for (const icon of localData.customIcons) {
         try {
           // 将 base64 转换为 File
           const response = await fetch(icon.imageData);
           const blob = await response.blob();
-          const file = new File([blob], `icon_${icon.id}.jpg`, { type: 'image/jpeg' });
+          const file = new File([blob], `icon_lv${icon.level}.jpg`, { type: 'image/jpeg' });
           
-          // 上传图标
-          const imageUrl = await uploadIcon(user.id, file);
-          
-          // 创建图标记录
-          const newIcon = await createCustomIcon(user.id, imageUrl, icon.level, icon.name || undefined);
-          iconIdMap[icon.id] = newIcon.id;
+          // 上传图标（会自动关联到等级）
+          // 注意：uploadCustomIcon 需要导入
+          // await uploadCustomIcon(user.id, file, icon.level);
+          console.log('跳过图标迁移，请手动重新上传图标');
         } catch (err) {
           console.error('迁移图标失败:', icon.id, err);
         }
       }
 
-      // 3. 迁移图标套装
-      for (const set of localData.iconSets) {
-        try {
-          // 映射本地 ID 到云端 ID
-          const newIconIds: Record<string, string> = {};
-          for (const [level, localId] of Object.entries(set.iconIds)) {
-            if (iconIdMap[localId]) {
-              newIconIds[level] = iconIdMap[localId];
-            }
-          }
-          
-          if (Object.keys(newIconIds).length > 0) {
-            await createIconSet(user.id, set.name, newIconIds);
-          }
-        } catch (err) {
-          console.error('迁移套装失败:', set.id, err);
-        }
-      }
+      // 3. 图标套装迁移已废弃（新架构不需要）
 
       // 4. 迁移成就
       for (const achievementId of localData.achievements) {

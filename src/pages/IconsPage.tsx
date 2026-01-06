@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Image as ImageIcon, Loader2, Trash2, Plus } from 'lucide-react';
+import { ArrowLeft, Upload, Image as ImageIcon, Loader2, Trash2, Plus, Share2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { getCustomIcons, uploadCustomIcon, deleteCustomIcon } from '@/db/api';
+import { getCustomIcons, uploadCustomIcon, deleteCustomIcon, createShareRecord } from '@/db/api';
 import { compressImage, sanitizeFileName } from '@/utils/imageCompression';
 import { PRESET_ICONS, PRESET_ICON_NAMES } from '@/config/gameConfig';
 import type { CustomIcon } from '@/types/types';
@@ -15,6 +15,7 @@ export default function IconsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadingLevel, setUploadingLevel] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedLevelRef = useRef<number>(1);
 
@@ -116,6 +117,39 @@ export default function IconsPage() {
     return customIcons.find(icon => icon.level === level);
   };
 
+  // 分享图标套装
+  const handleShare = async () => {
+    if (isGuest) {
+      alert('游客模式无法分享图标，请先登录');
+      return;
+    }
+
+    if (!user) return;
+
+    if (customIcons.length < 8) {
+      alert(`图标不完整，无法分享！\n\n当前已上传 ${customIcons.length} 个图标，还需上传 ${8 - customIcons.length} 个图标。`);
+      return;
+    }
+
+    try {
+      setSharing(true);
+      const shareRecord = await createShareRecord(user.id);
+      
+      // 显示分享码
+      const message = `分享成功！\n\n分享码：${shareRecord.share_code}\n\n将此分享码发送给好友，好友可以在"接收图标"页面输入分享码来获取你的图标套装。\n\n有效期：30天\n最多接收：50次`;
+      alert(message);
+      
+      // 可以选择跳转到分享详情页
+      // navigate('/share-detail', { state: { shareRecord } });
+    } catch (error) {
+      console.error('分享失败:', error);
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      alert(`分享失败: ${errorMessage}`);
+    } finally {
+      setSharing(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-blue-50 to-orange-100 p-4">
       <div className="max-w-4xl mx-auto">
@@ -191,7 +225,28 @@ export default function IconsPage() {
         ) : (
           <div className="bg-white rounded-xl shadow-lg p-6">
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-gray-800 mb-2">自定义图标套装</h2>
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-lg font-semibold text-gray-800">自定义图标套装</h2>
+                {customIcons.length === 8 && (
+                  <button
+                    onClick={handleShare}
+                    disabled={sharing}
+                    className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {sharing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>分享中...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-4 h-4" />
+                        <span>分享套装</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
               <p className="text-sm text-gray-600">
                 为每个等级上传一个图标，共需 8 个图标才能开始游戏
               </p>

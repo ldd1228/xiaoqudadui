@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { GAME_CONFIG } from '@/config/gameConfig';
 import type {
   Profile,
   GameProgress,
@@ -288,6 +289,163 @@ export async function getIconSetByShareCode(shareCode: string) {
   return shareRecord;
 }
 
+// ==================== 图标套装分享 ====================
+
+// 创建分享记录
+export async function createShareRecord(userId: string) {
+  // 生成 6 位分享码
+  const shareCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+  
+  // 计算过期时间（30天后）
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + GAME_CONFIG.SHARE_EXPIRY_DAYS);
+
+  // 获取用户的自定义图标
+  const icons = await getCustomIcons(userId);
+  
+  if (icons.length < 8) {
+    throw new Error('图标不完整，无法分享');
+  }
+
+  // 构建 icon_ids 映射
+  const iconIds: Record<string, string> = {};
+  icons.forEach(icon => {
+    if (icon.level) {
+      iconIds[`lv${icon.level}`] = icon.id;
+    }
+  });
+
+  // 创建或获取图标套装
+  let iconSet;
+  const existingSets = await getIconSets(userId);
+  
+  if (existingSets.length > 0) {
+    // 使用第一个套装
+    iconSet = existingSets[0];
+  } else {
+    // 创建新套装
+    iconSet = await createIconSet(userId, '我的图标套装', iconIds);
+  }
+
+  // 创建分享记录
+  const { data, error } = await supabase
+    .from('share_records')
+    .insert({
+      user_id: userId,
+      set_id: iconSet.id,
+      share_code: shareCode,
+      receive_count: 0,
+      max_receives: GAME_CONFIG.SHARE_MAX_RECEIVES,
+      expires_at: expiresAt.toISOString(),
+    })
+    .select()
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as ShareRecord;
+}
+
+// 根据分享码获取分享记录
+export async function getShareRecordByCode(shareCode: string) {
+  const { data, error } = await supabase
+    .from('share_records')
+    .select('*')
+    .eq('share_code', shareCode)
+    .gt('expires_at', new Date().toISOString())
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) throw new Error('分享码无效或已过期');
+  
+  if (data.receive_count >= data.max_receives) {
+    throw new Error('分享次数已达上限');
+  }
+
+  return data as ShareRecord;
+}
+
+// 接收图标套装
+export async function receiveIconSet(shareCode: string, receiverUserId: string) {
+  // 获取分享记录
+  const shareRecord = await getShareRecordByCode(shareCode);
+  
+  // 获取图标套装
+  const { data: iconSet, error: setError } = await supabase
+    .from('icon_sets')
+    .select('*')
+    .eq('id', shareRecord.set_id)
+    .maybeSingle();
+
+  if (setError) throw setError;
+  if (!iconSet) throw new Error('图标套装不存在');
+
+  // 获取原始图标数据
+  const iconIds = iconSet.icon_ids as Record<string, string>;
+  const iconIdList = Object.values(iconIds);
+
+  const { data: originalIcons, error: iconsError } = await supabase
+    .from('custom_icons')
+    .select('*')
+    .in('id', iconIdList);
+
+  if (iconsError) throw iconsError;
+  if (!originalIcons || originalIcons.length === 0) {
+    throw new Error('图标数据不存在');
+  }
+
+  // 为接收者复制图标
+  const newIcons: CustomIcon[] = [];
+  
+  for (const originalIcon of originalIcons) {
+    // 检查接收者是否已有该等级的图标
+    const { data: existingIcon } = await supabase
+      .from('custom_icons')
+      .select('id, icon_url')
+      .eq('user_id', receiverUserId)
+      .eq('level', originalIcon.level)
+      .maybeSingle();
+
+    // 如果已有，先删除
+    if (existingIcon) {
+      await deleteCustomIcon(existingIcon.id);
+    }
+
+    // 插入新图标
+    const { data: newIcon, error: insertError } = await supabase
+      .from('custom_icons')
+      .insert({
+        user_id: receiverUserId,
+        icon_url: originalIcon.icon_url, // 直接使用原图标的 URL
+        level: originalIcon.level,
+      })
+      .select()
+      .maybeSingle();
+
+    if (insertError) throw insertError;
+    if (newIcon) newIcons.push(newIcon as CustomIcon);
+  }
+
+  // 更新分享记录的接收次数
+  await supabase
+    .from('share_records')
+    .update({ receive_count: shareRecord.receive_count + 1 })
+    .eq('id', shareRecord.id);
+
+  return newIcons;
+}
+
+// 获取用户的分享记录
+export async function getUserShareRecords(userId: string) {
+  const { data, error } = await supabase
+    .from('share_records')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 // ==================== 好友关系 ====================
 
 export async function getFriends(userId: string) {
@@ -367,85 +525,4 @@ export async function unlockAchievement(userId: string, achievementId: string) {
     throw error;
   }
   return data as Achievement;
-}
-
-// ==================== 分享记录 ====================
-
-export async function createShareRecord(
-  userId: string,
-  setId: string,
-  shareCode: string,
-  expiresAt: string
-) {
-  const { data, error } = await supabase
-    .from('share_records')
-    .insert({
-      user_id: userId,
-      set_id: setId,
-      share_code: shareCode,
-      expires_at: expiresAt,
-    })
-    .select()
-    .maybeSingle();
-  
-  if (error) throw error;
-  return data as ShareRecord;
-}
-
-export async function incrementShareReceiveCount(shareCode: string) {
-  // 先获取当前记录
-  const { data: current, error: fetchError } = await supabase
-    .from('share_records')
-    .select('receive_count')
-    .eq('share_code', shareCode)
-    .maybeSingle();
-  
-  if (fetchError) throw fetchError;
-  if (!current) throw new Error('分享记录不存在');
-  
-  // 更新计数
-  const { data, error } = await supabase
-    .from('share_records')
-    .update({ receive_count: current.receive_count + 1 })
-    .eq('share_code', shareCode)
-    .select()
-    .maybeSingle();
-  
-  if (error) throw error;
-  return data as ShareRecord;
-}
-
-// ==================== 图片上传 ====================
-
-export async function uploadIcon(userId: string, file: File): Promise<string> {
-  // 生成唯一文件名
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${userId}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-  
-  const { data, error } = await supabase.storage
-    .from('supabase266947862317805568_game_icons')
-    .upload(fileName, file, {
-      cacheControl: '3600',
-      upsert: false,
-    });
-  
-  if (error) throw error;
-  
-  // 获取公开 URL
-  const { data: urlData } = supabase.storage
-    .from('supabase266947862317805568_game_icons')
-    .getPublicUrl(data.path);
-  
-  return urlData.publicUrl;
-}
-
-export async function deleteIconFile(url: string) {
-  // 从 URL 中提取文件路径
-  const path = url.split('/').slice(-2).join('/');
-  
-  const { error } = await supabase.storage
-    .from('supabase266947862317805568_game_icons')
-    .remove([path]);
-  
-  if (error) throw error;
 }

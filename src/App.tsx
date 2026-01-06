@@ -14,6 +14,7 @@ import GamePage from '@/pages/GamePage';
 import LevelCompletePage from '@/pages/LevelCompletePage';
 import GameOverPage from '@/pages/GameOverPage';
 import IconsPage from '@/pages/IconsPage';
+import ReceiveIconSetPage from '@/pages/ReceiveIconSetPage';
 import FriendsPage from '@/pages/FriendsPage';
 import AchievementsPage from '@/pages/AchievementsPage';
 import SettingsPage from '@/pages/SettingsPage';
@@ -48,6 +49,7 @@ function App() {
             
             {/* 功能页面 */}
             <Route path="/icons" element={<IconsPage />} />
+            <Route path="/receive-icons" element={<ReceiveIconSetPage />} />
             <Route path="/friends" element={<FriendsPage />} />
             <Route path="/achievements" element={<AchievementsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
