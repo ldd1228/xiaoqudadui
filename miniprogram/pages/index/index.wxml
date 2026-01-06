@@ -1,0 +1,35 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+  <view class="header">
+    <image class="logo" src="/assets/logo.png" mode="aspectFit"></image>
+    <text class="title">合成大西瓜</text>
+    <text class="subtitle">经典合成消除游戏</text>
+  </view>
+
+  <view class="features">
+    <view class="feature-item">
+      <text class="feature-icon">🎮</text>
+      <text class="feature-text">30个精心设计的关卡</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-icon">🎨</text>
+      <text class="feature-text">自定义图标系统</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-icon">🏆</text>
+      <text class="feature-text">成就系统与排行榜</text>
+    </view>
+    <view class="feature-item">
+      <text class="feature-icon">👥</text>
+      <text class="feature-text">好友互动与分享</text>
+    </view>
+  </view>
+
+  <button class="start-button" bindtap="startGame">
+    开始游戏
+  </button>
+
+  <view class="tips">
+    <text class="tips-text">⚠️ 首次加载可能需要几秒钟</text>
+  </view>
+</view>

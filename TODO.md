@@ -158,6 +158,122 @@
 
 ## Notes
 
+### 微信小程序项目创建（2026-01-07 第十轮）
+
+**用户需求：**
+1. 替换 APPID 为 wx416c1ea2b95e11f6
+2. 生成微信开发者工具可以直接编译的 dist 文件夹
+
+**项目类型说明：**
+- 本项目是 **Web H5 应用**（React + Vite），不是原生微信小程序
+- 要在微信小程序中使用，需要通过 **web-view** 组件嵌入
+- 需要先部署 Web 应用到 HTTPS 服务器
+
+**完成的工作：**
+
+1. **构建 Web 应用**
+   - 使用 Vite 构建生产版本
+   - 生成 dist 文件夹（2.2 MB）
+   - 包含 index.html 和压缩后的 JS/CSS 资源
+
+2. **创建微信小程序项目**
+   - 创建完整的小程序项目结构（miniprogram 文件夹）
+   - 配置 APPID: wx416c1ea2b95e11f6
+   - 实现启动页（pages/index）
+   - 实现 WebView 页面（pages/webview）
+   - 添加加载动画和错误处理
+
+3. **小程序功能**
+   - **启动页**：展示游戏特色和功能介绍
+   - **WebView 页**：嵌入 H5 游戏，支持加载提示和错误处理
+   - **消息通信**：支持 Web 应用与小程序的消息传递
+   - **分享功能**：支持小程序分享
+
+4. **配置文件**
+   - `project.config.json` - 项目配置，已设置 APPID
+   - `app.json` - 全局配置，页面路由和窗口样式
+   - `app.js` - 小程序入口，需配置 webAppUrl
+   - `sitemap.json` - 搜索配置
+
+5. **创建文档**
+   - `MINIPROGRAM_DEPLOY.md` - 详细部署指南
+   - `PROJECT_OVERVIEW.md` - 项目总览
+   - `DOWNLOAD_GUIDE.md` - 下载和使用指南
+   - `deploy-miniprogram.sh` - 快速部署脚本
+
+**文件结构：**
+```
+/workspace/app-8r310b5d1b7l/
+├── dist/                    # Web 应用构建产物 ✅
+│   ├── index.html
+│   ├── favicon.png
+│   └── assets/
+│       ├── index-19OmR7s9.js (2.2 MB)
+│       └── index-Bcwk07-W.css (26 KB)
+│
+└── miniprogram/             # 微信小程序项目 ✅
+    ├── app.js               # 入口文件
+    ├── app.json             # 全局配置
+    ├── app.wxss             # 全局样式
+    ├── project.config.json  # 项目配置（APPID）
+    ├── sitemap.json         # 搜索配置
+    ├── assets/
+    │   └── logo.png         # Logo 图片
+    └── pages/
+        ├── index/           # 启动页
+        │   ├── index.js
+        │   ├── index.json
+        │   ├── index.wxml
+        │   └── index.wxss
+        └── webview/         # WebView 页面
+            ├── webview.js
+            ├── webview.json
+            ├── webview.wxml
+            └── webview.wxss
+```
+
+**使用步骤：**
+
+1. **下载源代码**
+   - 下载 `miniprogram` 文件夹
+   - 下载 `dist` 文件夹（可选，用于部署）
+
+2. **部署 Web 应用**
+   - 将 dist 文件夹部署到 HTTPS 服务器
+   - 推荐使用 Vercel、Netlify 等免费服务
+   - 获取部署后的 URL
+
+3. **配置小程序**
+   - 修改 `miniprogram/app.js` 中的 `webAppUrl`
+   - 在微信公众平台配置业务域名
+   - 上传域名校验文件
+
+4. **导入微信开发者工具**
+   - 打开微信开发者工具
+   - 导入 `miniprogram` 文件夹
+   - APPID 自动识别为 wx416c1ea2b95e11f6
+   - 编译运行
+
+**技术方案：**
+- 使用 web-view 组件嵌入 H5 应用
+- 小程序作为容器，游戏逻辑在 Web 应用中
+- 支持消息通信和分享功能
+- 优化加载体验和错误处理
+
+**注意事项：**
+1. Web 应用必须部署在 HTTPS 域名下
+2. 必须在微信公众平台配置业务域名
+3. 开发阶段可以勾选"不校验合法域名"
+4. 真机测试前必须完成域名配置
+5. Supabase API 域名也需要配置到服务器域名
+
+**后续优化建议：**
+1. 添加小程序原生启动页动画
+2. 实现小程序与 Web 应用的深度交互
+3. 添加小程序分享卡片自定义图片
+4. 优化首屏加载速度
+5. 添加离线缓存策略
+
 ### 成就系统修复（2026-01-07 第九轮）
 
 **问题反馈：**
