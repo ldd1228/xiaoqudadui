@@ -5,6 +5,7 @@ import { GameScene } from '@/game/GameScene';
 import { useAuth } from '@/context/AuthContext';
 import { LEVELS, PRESET_ICON_NAMES } from '@/config/gameConfig';
 import { upsertGameProgress } from '@/db/api';
+import { achievementManager } from '@/utils/AchievementManager';
 import { updateLocalProgress, isFirstMerge, setFirstMergeFlag } from '@/utils/localStorage';
 import { audioManager } from '@/utils/AudioManager';
 import { Pause, Home } from 'lucide-react';
@@ -43,6 +44,13 @@ export default function GamePage() {
   useEffect(() => {
     setScore(totalScore);
 
+    // 加载用户成就数据
+    if (user) {
+      achievementManager.loadAchievements(user.id).catch((error) => {
+        console.error('加载成就数据失败:', error);
+      });
+    }
+
     // 计算游戏画布大小（适配移动端）
     const maxWidth = Math.min(window.innerWidth - 32, 600);
     const gameSize = Math.min(maxWidth, 600);
@@ -75,7 +83,7 @@ export default function GamePage() {
       onGameOver: () => {
         handleGameOver();
       },
-      onFirstMerge: (level: number) => {
+      onFirstMerge: async (level: number) => {
         console.log('🎉 onFirstMerge 被调用，等级:', level);
         
         // 只在首次合成时显示庆祝特效
@@ -95,6 +103,21 @@ export default function GamePage() {
           setCelebrationName(iconName);
           setShowCelebration(true);
           console.log('✅ 显示庆祝特效');
+          
+          // 检查并解锁合成成就
+          if (user) {
+            try {
+              const achievementName = await achievementManager.checkMergeAchievements(
+                user.id,
+                level
+              );
+              if (achievementName) {
+                console.log('🏆 解锁合成成就:', achievementName);
+              }
+            } catch (error) {
+              console.error('检查合成成就失败:', error);
+            }
+          }
           
           // 2 秒后自动关闭
           setTimeout(() => {
@@ -122,6 +145,18 @@ export default function GamePage() {
     if (user) {
       try {
         await upsertGameProgress(user.id, mode, currentLevel + 1, finalScore);
+        
+        // 检查并解锁关卡成就
+        const newAchievements = await achievementManager.checkLevelAchievements(
+          user.id,
+          currentLevel
+        );
+        
+        // 如果解锁了新成就，显示提示
+        if (newAchievements.length > 0) {
+          console.log('🏆 解锁新成就:', newAchievements.join(', '));
+          // TODO: 可以添加成就解锁的视觉提示
+        }
       } catch (error) {
         console.error('保存进度失败:', error);
       }

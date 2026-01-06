@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, UserPlus, Users as UsersIcon, X, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { searchUserByPhone, addFriend, getFriends } from '@/db/api';
+import { achievementManager } from '@/utils/AchievementManager';
 import type { Friend } from '@/types/types';
 
 export default function FriendsPage() {
@@ -77,6 +78,13 @@ export default function FriendsPage() {
       // 添加好友
       setAdding(true);
       await addFriend(user.id, foundUser.id, foundUser.nickname || undefined, foundUser.phone || undefined);
+      
+      // 检查并解锁好友成就
+      const achievementName = await achievementManager.checkFriendAchievements(user.id);
+      if (achievementName) {
+        console.log('🏆 解锁好友成就:', achievementName);
+      }
+      
       alert(`成功添加好友：${foundUser.nickname || '未设置昵称'}`);
       setShowAddDialog(false);
       setPhone('');

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Upload, Image as ImageIcon, Loader2, Trash2, Plus, Share2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getCustomIcons, uploadCustomIcon, deleteCustomIcon, createShareRecord } from '@/db/api';
+import { achievementManager } from '@/utils/AchievementManager';
 import { compressImage, sanitizeFileName } from '@/utils/imageCompression';
 import { PRESET_ICONS, PRESET_ICON_NAMES } from '@/config/gameConfig';
 import type { CustomIcon } from '@/types/types';
@@ -94,6 +95,12 @@ export default function IconsPage() {
 
       // 上传图标
       await uploadCustomIcon(user.id, compressedFile, level);
+      
+      // 检查并解锁图标上传成就
+      const achievementName = await achievementManager.checkIconAchievements(user.id, 'upload');
+      if (achievementName) {
+        console.log('🏆 解锁图标成就:', achievementName);
+      }
       
       console.log(`图标上传成功 - 等级: ${level}`);
       alert(`LV${level} 图标上传成功！`);
