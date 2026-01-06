@@ -1,13 +1,50 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Volume2, VolumeX, Info, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Volume2, VolumeX, Info, RotateCcw, Music, Music2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { STORAGE_KEYS } from '@/config/gameConfig';
 import { audioManager } from '@/utils/AudioManager';
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [settings, setSettings] = useState(audioManager.getSettings());
+
+  useEffect(() => {
+    // 初始化音频系统（需要用户交互）
+    const initAudio = async () => {
+      if (!settings.initialized) {
+        await audioManager.init();
+        setSettings(audioManager.getSettings());
+      }
+    };
+
+    // 点击任意位置初始化音频
+    const handleFirstClick = () => {
+      initAudio();
+      document.removeEventListener('click', handleFirstClick);
+    };
+
+    document.addEventListener('click', handleFirstClick);
+
+    return () => {
+      document.removeEventListener('click', handleFirstClick);
+    };
+  }, [settings.initialized]);
+
+  const handleToggleBGM = () => {
+    const enabled = audioManager.toggleBGM();
+    setSettings(audioManager.getSettings());
+    if (enabled) {
+      audioManager.playClick();
+    }
+  };
+
+  const handleToggleSFX = () => {
+    const enabled = audioManager.toggleSFX();
+    setSettings(audioManager.getSettings());
+    if (enabled) {
+      audioManager.playClick();
+    }
+  };
 
   const handleResetFirstMerge = () => {
     if (confirm('确定要重置首次合成记录吗？重置后可以再次看到恭喜特效。')) {
@@ -39,25 +76,25 @@ export default function SettingsPage() {
           {/* 音效 */}
           <div className="p-6 flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              {soundEnabled ? (
-                <Volume2 className="w-6 h-6 text-gray-600" />
-              ) : (
+              {settings.sfxMuted ? (
                 <VolumeX className="w-6 h-6 text-gray-400" />
+              ) : (
+                <Volume2 className="w-6 h-6 text-orange-600" />
               )}
               <div>
-                <div className="font-semibold text-gray-800">音效</div>
-                <div className="text-sm text-gray-600">游戏音效开关</div>
+                <div className="font-semibold text-gray-800">游戏音效</div>
+                <div className="text-sm text-gray-600">合成、点击等音效</div>
               </div>
             </div>
             <button
-              onClick={() => setSoundEnabled(!soundEnabled)}
+              onClick={handleToggleSFX}
               className={`w-14 h-8 rounded-full transition-colors ${
-                soundEnabled ? 'bg-orange-500' : 'bg-gray-300'
+                settings.sfxMuted ? 'bg-gray-300' : 'bg-orange-500'
               }`}
             >
               <div
                 className={`w-6 h-6 bg-white rounded-full transition-transform ${
-                  soundEnabled ? 'translate-x-7' : 'translate-x-1'
+                  settings.sfxMuted ? 'translate-x-1' : 'translate-x-7'
                 }`}
               />
             </button>
@@ -66,25 +103,25 @@ export default function SettingsPage() {
           {/* 背景音乐 */}
           <div className="p-6 flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              {musicEnabled ? (
-                <Volume2 className="w-6 h-6 text-gray-600" />
+              {settings.bgmMuted ? (
+                <Music className="w-6 h-6 text-gray-400" />
               ) : (
-                <VolumeX className="w-6 h-6 text-gray-400" />
+                <Music2 className="w-6 h-6 text-blue-600" />
               )}
               <div>
                 <div className="font-semibold text-gray-800">背景音乐</div>
-                <div className="text-sm text-gray-600">背景音乐开关</div>
+                <div className="text-sm text-gray-600">游戏背景音乐</div>
               </div>
             </div>
             <button
-              onClick={() => setMusicEnabled(!musicEnabled)}
+              onClick={handleToggleBGM}
               className={`w-14 h-8 rounded-full transition-colors ${
-                musicEnabled ? 'bg-orange-500' : 'bg-gray-300'
+                settings.bgmMuted ? 'bg-gray-300' : 'bg-blue-500'
               }`}
             >
               <div
                 className={`w-6 h-6 bg-white rounded-full transition-transform ${
-                  musicEnabled ? 'translate-x-7' : 'translate-x-1'
+                  settings.bgmMuted ? 'translate-x-1' : 'translate-x-7'
                 }`}
               />
             </button>
