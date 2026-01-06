@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import Phaser from 'phaser';
+import { GameScene } from '@/game/GameScene';
+import { useAuth } from '@/context/AuthContext';
+import { LEVELS } from '@/config/gameConfig';
+import { upsertGameProgress } from '@/db/api';
+import { updateLocalProgress, isFirstMerge, setFirstMergeFlag } from '@/utils/localStorage';
+import { Pause, Home } from 'lucide-react';
+import type { GameMode } from '@/types/types';
+
+export default function GamePage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isGuest } = useAuth();
+  const gameRef = useRef<Phaser.Game | null>(null);
+  const [score, setScore] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebrationLevel, setCelebrationLevel] = useState(0);
+
+  const state = location.state as { mode: GameMode; currentLevel: number; totalScore: number; customIconUrls?: Record<number, string> };
+  const mode = state?.mode || 'preset';
+  const currentLevel = state?.currentLevel || 1;
+  const totalScore = state?.totalScore || 0;
+  const customIconUrls = state?.customIconUrls || {};
+
+  const levelConfig = LEVELS[currentLevel - 1];
+
+  useEffect(() => {
+    setScore(totalScore);
+
+    const config: Phaser.Types.Core.GameConfig = {
+      type: Phaser.AUTO,
+      width: 600,
+      height: 600,
+      parent: 'phaser-game',
+      backgroundColor: '#ffffff',
+      scene: GameScene,
+    };
+
+    gameRef.current = new Phaser.Game(config);
+
+    gameRef.current.scene.start('GameScene', {
+      mode,
+      currentLevel,
+      score: totalScore,
+      customIconUrls,
+      onScoreChange: (newScore: number) => {
+        setScore(newScore);
+        
+        // 检查是否达到目标分数
+        if (newScore >= levelConfig.targetScore) {
+          handleLevelComplete(newScore);
+        }
+      },
+      onGameOver: () => {
+        handleGameOver();
+      },
+      onFirstMerge: (level: number) => {
+        if (isFirstMerge(level)) {
+          setFirstMergeFlag(level);
+          setCelebrationLevel(level);
+          setShowCelebration(true);
+          
+          // 3 秒后自动关闭
+          setTimeout(() => {
+            setShowCelebration(false);
+          }, 3000);
+        }
+      },
+    });
+
+    return () => {
+      gameRef.current?.destroy(true);
+    };
+  }, []);
+
+  const handleLevelComplete = async (finalScore: number) => {
+    // 保存进度
+    if (user) {
+      try {
+        await upsertGameProgress(user.id, mode, currentLevel + 1, finalScore);
+      } catch (error) {
+        console.error('保存进度失败:', error);
+      }
+    } else if (isGuest) {
+      updateLocalProgress(mode, currentLevel + 1, finalScore);
+    }
+
+    // 显示胜利弹窗
+    setTimeout(() => {
+      navigate('/level-complete', {
+        state: {
+          mode,
+          currentLevel,
+          nextLevel: currentLevel + 1,
+          score: finalScore,
+        },
+      });
+    }, 500);
+  };
+
+  const handleGameOver = () => {
+    // 显示失败弹窗
+    setTimeout(() => {
+      navigate('/game-over', {
+        state: {
+          mode,
+          currentLevel,
+          score,
+        },
+      });
+    }, 500);
+  };
+
+  const handlePause = () => {
+    setIsPaused(true);
+    gameRef.current?.scene.pause('GameScene');
+  };
+
+  const handleResume = () => {
+    setIsPaused(false);
+    gameRef.current?.scene.resume('GameScene');
+  };
+
+  const handleQuit = () => {
+    navigate('/menu');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-blue-50 to-orange-100 flex flex-col items-center justify-center p-4">
+      {/* 顶部信息栏 */}
+      <div className="w-full max-w-2xl mb-4">
+        <div className="bg-white rounded-xl shadow-lg p-4 flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={handleQuit}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              title="返回主菜单"
+            >
+              <Home className="w-5 h-5 text-gray-600" />
+            </button>
+            <div className="text-sm text-gray-600">
+              第 {currentLevel} 关
+            </div>
+          </div>
+          
+          <div className="text-center">
+            <div className="text-2xl font-bold text-orange-500">{score}</div>
+            <div className="text-xs text-gray-500">/ {levelConfig.targetScore}</div>
+          </div>
+          
+          <button
+            onClick={handlePause}
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            title="暂停"
+          >
+            <Pause className="w-5 h-5 text-gray-600" />
+          </button>
+        </div>
+      </div>
+
+      {/* 游戏画布 */}
+      <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div id="phaser-game" />
+      </div>
+
+      {/* 暂停弹窗 */}
+      {isPaused && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full mx-4">
+            <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">游戏暂停</h2>
+            <div className="space-y-3">
+              <button
+                onClick={handleResume}
+                className="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 rounded-lg transition-colors"
+              >
+                继续游戏
+              </button>
+              <button
+                onClick={handleQuit}
+                className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 rounded-lg transition-colors"
+              >
+                返回主菜单
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 首次合成庆祝动画 */}
+      {showCelebration && (
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 pointer-events-none">
+          <div className="text-center animate-bounce">
+            <div className="text-8xl mb-4">🎉</div>
+            <div className="text-4xl font-bold text-white mb-2">恭喜解锁！</div>
+            <div className="text-2xl text-yellow-300">LV{celebrationLevel}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
