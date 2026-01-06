@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_CONFIG, LEVEL_SCORES, PRESET_ICONS } from '@/config/gameConfig';
 import type { GameMode } from '@/types/types';
+import { audioManager } from '@/utils/AudioManager';
 
 export class GameScene extends Phaser.Scene {
   private grid: (number | null)[][] = [];
@@ -230,6 +231,9 @@ export class GameScene extends Phaser.Scene {
           const newLevel = filtered[i]! + 1;
           result.push(newLevel);
           
+          // 播放合成音效
+          audioManager.playMerge(newLevel);
+          
           // 增加分数
           this.addScore(LEVEL_SCORES[newLevel]);
           
@@ -392,6 +396,9 @@ export class GameScene extends Phaser.Scene {
     
     // 检查是否失败（无法移动）
     if (!this.canMove()) {
+      // 播放游戏失败音效
+      audioManager.playGameOver();
+      
       if (this.onGameOver) {
         this.onGameOver();
       }

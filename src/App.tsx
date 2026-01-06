@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { RouteGuard } from '@/components/common/RouteGuard';
+import AudioSettings from '@/components/AudioSettings';
 
 // Pages
 import SplashPage from '@/pages/SplashPage';
@@ -24,6 +25,9 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <RouteGuard>
+          {/* 全局音效设置 */}
+          <AudioSettings />
+          
           <Routes>
             {/* 启动页 */}
             <Route path="/" element={<SplashPage />} />

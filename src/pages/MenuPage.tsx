@@ -1,18 +1,25 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Play, Image, Users, Trophy, Settings, LogOut, User, Download } from 'lucide-react';
+import { audioManager } from '@/utils/AudioManager';
 
 export default function MenuPage() {
   const navigate = useNavigate();
   const { user, profile, isGuest, signOut } = useAuth();
 
   const handleLogout = async () => {
+    audioManager.playClick();
     try {
       await signOut();
       navigate('/login');
     } catch (error) {
       console.error('登出失败:', error);
     }
+  };
+
+  const handleNavigate = (path: string) => {
+    audioManager.playClick();
+    navigate(path);
   };
 
   return (
@@ -50,7 +57,7 @@ export default function MenuPage() {
           <div className="flex items-center space-x-2">
             {isGuest ? (
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => handleNavigate('/login')}
                 className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
               >
                 登录账号
@@ -81,7 +88,7 @@ export default function MenuPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
           {/* 开始游戏 */}
           <button
-            onClick={() => navigate('/mode-select')}
+            onClick={() => handleNavigate('/mode-select')}
             className="bg-white hover:bg-orange-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
           >
             <div className="flex items-center space-x-4">
@@ -97,7 +104,7 @@ export default function MenuPage() {
 
           {/* 图标管理 */}
           <button
-            onClick={() => navigate('/icons')}
+            onClick={() => handleNavigate('/icons')}
             className="bg-white hover:bg-blue-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
           >
             <div className="flex items-center space-x-4">
@@ -113,7 +120,7 @@ export default function MenuPage() {
 
           {/* 接收图标 */}
           <button
-            onClick={() => navigate('/receive-icons')}
+            onClick={() => handleNavigate('/receive-icons')}
             className="bg-white hover:bg-teal-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
           >
             <div className="flex items-center space-x-4">
@@ -129,7 +136,7 @@ export default function MenuPage() {
 
           {/* 好友系统 */}
           <button
-            onClick={() => navigate('/friends')}
+            onClick={() => handleNavigate('/friends')}
             className="bg-white hover:bg-green-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
           >
             <div className="flex items-center space-x-4">
@@ -145,7 +152,7 @@ export default function MenuPage() {
 
           {/* 成就图鉴 */}
           <button
-            onClick={() => navigate('/achievements')}
+            onClick={() => handleNavigate('/achievements')}
             className="bg-white hover:bg-purple-50 rounded-2xl shadow-lg p-8 transition-all hover:scale-105 group"
           >
             <div className="flex items-center space-x-4">
@@ -163,7 +170,7 @@ export default function MenuPage() {
         {/* 设置按钮 */}
         <div className="text-center">
           <button
-            onClick={() => navigate('/settings')}
+            onClick={() => handleNavigate('/settings')}
             className="inline-flex items-center space-x-2 px-6 py-3 bg-white hover:bg-gray-50 rounded-xl shadow-md transition-colors"
           >
             <Settings className="w-5 h-5 text-gray-600" />

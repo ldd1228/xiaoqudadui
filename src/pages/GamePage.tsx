@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { LEVELS, PRESET_ICON_NAMES } from '@/config/gameConfig';
 import { upsertGameProgress } from '@/db/api';
 import { updateLocalProgress, isFirstMerge, setFirstMergeFlag } from '@/utils/localStorage';
+import { audioManager } from '@/utils/AudioManager';
 import { Pause, Home } from 'lucide-react';
 import type { GameMode } from '@/types/types';
 
@@ -74,6 +75,9 @@ export default function GamePage() {
         if (isFirstMerge(level)) {
           setFirstMergeFlag(level);
           
+          // 播放庆祝音效
+          audioManager.playCelebration();
+          
           // 获取图标名称
           const iconName = PRESET_ICON_NAMES[`lv${level}` as keyof typeof PRESET_ICON_NAMES] || `LV${level}`;
           setCelebrationName(iconName);
@@ -93,6 +97,9 @@ export default function GamePage() {
   }, []);
 
   const handleLevelComplete = async (finalScore: number) => {
+    // 播放关卡完成音效
+    audioManager.playLevelComplete();
+    
     // 获取当前网格状态
     const scene = gameRef.current?.scene.getScene('GameScene') as GameScene;
     const currentGridState = scene?.getGridState();
