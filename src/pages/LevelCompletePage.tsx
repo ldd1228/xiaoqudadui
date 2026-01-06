@@ -11,9 +11,10 @@ export default function LevelCompletePage() {
     currentLevel: number;
     nextLevel: number;
     score: number;
+    gridState?: (number | null)[][];
   };
 
-  const { mode, currentLevel, nextLevel, score } = state || {};
+  const { mode, currentLevel, nextLevel, score, gridState } = state || {};
 
   const handleNextLevel = () => {
     navigate('/game', {
@@ -21,6 +22,7 @@ export default function LevelCompletePage() {
         mode,
         currentLevel: nextLevel,
         totalScore: score,
+        gridState, // 传递网格状态到下一关
       },
     });
   };
@@ -31,6 +33,7 @@ export default function LevelCompletePage() {
         mode,
         currentLevel,
         totalScore: score,
+        // 重玩本关不传递网格状态，从头开始
       },
     });
   };

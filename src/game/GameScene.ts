@@ -24,6 +24,7 @@ export class GameScene extends Phaser.Scene {
     currentLevel: number;
     score: number;
     customIconUrls?: Record<number, string>;
+    gridState?: (number | null)[][];
     onScoreChange?: (score: number) => void;
     onLevelComplete?: () => void;
     onGameOver?: () => void;
@@ -37,6 +38,11 @@ export class GameScene extends Phaser.Scene {
     this.onLevelComplete = data.onLevelComplete;
     this.onGameOver = data.onGameOver;
     this.onFirstMerge = data.onFirstMerge;
+    
+    // 如果有传入的网格状态，使用它
+    if (data.gridState) {
+      this.grid = data.gridState.map(row => [...row]);
+    }
   }
 
   preload() {
@@ -59,8 +65,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
-    // 初始化网格
-    this.initializeGrid();
+    // 初始化网格（如果还没有网格状态）
+    if (this.grid.length === 0) {
+      this.initializeGrid();
+    }
     
     // 创建瓦片显示
     this.createTiles();
@@ -68,8 +76,17 @@ export class GameScene extends Phaser.Scene {
     // 添加输入监听
     this.setupInput();
     
-    // 生成初始图标
-    this.spawnInitialTiles();
+    // 如果有网格状态，直接更新显示；否则生成初始图标
+    if (this.grid.some(row => row.some(cell => cell !== null))) {
+      this.updateTiles();
+    } else {
+      this.spawnInitialTiles();
+    }
+  }
+
+  // 获取当前网格状态（供外部调用）
+  public getGridState(): (number | null)[][] {
+    return this.grid.map(row => [...row]);
   }
 
   private initializeGrid() {
@@ -83,17 +100,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createTiles() {
-    const startX = 40;
-    const startY = 40;
-    const spacing = GAME_CONFIG.CELL_SIZE + 10;
+    // 根据画布大小动态计算单元格大小
+    const canvasWidth = this.scale.width;
+    const padding = 20;
+    const spacing = 10;
+    const totalSpacing = spacing * (GAME_CONFIG.GRID_SIZE - 1);
+    const cellSize = Math.floor((canvasWidth - padding * 2 - totalSpacing) / GAME_CONFIG.GRID_SIZE);
+    
+    const startX = padding + cellSize / 2;
+    const startY = padding + cellSize / 2;
+    const cellSpacing = cellSize + spacing;
 
     for (let row = 0; row < GAME_CONFIG.GRID_SIZE; row++) {
       for (let col = 0; col < GAME_CONFIG.GRID_SIZE; col++) {
-        const x = startX + col * spacing;
-        const y = startY + row * spacing;
+        const x = startX + col * cellSpacing;
+        const y = startY + row * cellSpacing;
         
         // 绘制网格背景
-        const bg = this.add.rectangle(x, y, GAME_CONFIG.CELL_SIZE, GAME_CONFIG.CELL_SIZE, 0xf0f0f0);
+        const bg = this.add.rectangle(x, y, cellSize, cellSize, 0xf0f0f0);
         bg.setStrokeStyle(2, 0xcccccc);
       }
     }
@@ -289,15 +313,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateTiles() {
-    const startX = 40;
-    const startY = 40;
-    const spacing = GAME_CONFIG.CELL_SIZE + 10;
+    // 根据画布大小动态计算单元格大小
+    const canvasWidth = this.scale.width;
+    const padding = 20;
+    const spacing = 10;
+    const totalSpacing = spacing * (GAME_CONFIG.GRID_SIZE - 1);
+    const cellSize = Math.floor((canvasWidth - padding * 2 - totalSpacing) / GAME_CONFIG.GRID_SIZE);
+    
+    const startX = padding + cellSize / 2;
+    const startY = padding + cellSize / 2;
+    const cellSpacing = cellSize + spacing;
 
     for (let row = 0; row < GAME_CONFIG.GRID_SIZE; row++) {
       for (let col = 0; col < GAME_CONFIG.GRID_SIZE; col++) {
         const level = this.grid[row][col];
-        const x = startX + col * spacing;
-        const y = startY + row * spacing;
+        const x = startX + col * cellSpacing;
+        const y = startY + row * cellSpacing;
 
         // 移除旧瓦片
         if (this.tiles[row][col]) {
@@ -325,7 +356,7 @@ export class GameScene extends Phaser.Scene {
           const frame = tile.frame;
           const originalWidth = frame.width;
           const originalHeight = frame.height;
-          const scale = GAME_CONFIG.CELL_SIZE / Math.max(originalWidth, originalHeight);
+          const scale = cellSize / Math.max(originalWidth, originalHeight);
           
           this.tiles[row][col] = tile;
 

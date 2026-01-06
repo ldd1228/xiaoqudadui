@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Phaser from 'phaser';
 import { GameScene } from '@/game/GameScene';
 import { useAuth } from '@/context/AuthContext';
-import { LEVELS } from '@/config/gameConfig';
+import { LEVELS, PRESET_ICON_NAMES } from '@/config/gameConfig';
 import { upsertGameProgress } from '@/db/api';
 import { updateLocalProgress, isFirstMerge, setFirstMergeFlag } from '@/utils/localStorage';
 import { Pause, Home } from 'lucide-react';
@@ -17,23 +17,34 @@ export default function GamePage() {
   const [score, setScore] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
-  const [celebrationLevel, setCelebrationLevel] = useState(0);
+  const [celebrationName, setCelebrationName] = useState('');
 
-  const state = location.state as { mode: GameMode; currentLevel: number; totalScore: number; customIconUrls?: Record<number, string> };
+  const state = location.state as { 
+    mode: GameMode; 
+    currentLevel: number; 
+    totalScore: number; 
+    customIconUrls?: Record<number, string>;
+    gridState?: (number | null)[][];
+  };
   const mode = state?.mode || 'preset';
   const currentLevel = state?.currentLevel || 1;
   const totalScore = state?.totalScore || 0;
   const customIconUrls = state?.customIconUrls || {};
+  const gridState = state?.gridState;
 
   const levelConfig = LEVELS[currentLevel - 1];
 
   useEffect(() => {
     setScore(totalScore);
 
+    // 计算游戏画布大小（适配移动端）
+    const maxWidth = Math.min(window.innerWidth - 32, 600);
+    const gameSize = Math.min(maxWidth, 600);
+
     const config: Phaser.Types.Core.GameConfig = {
       type: Phaser.AUTO,
-      width: 600,
-      height: 600,
+      width: gameSize,
+      height: gameSize,
       parent: 'phaser-game',
       backgroundColor: '#ffffff',
       scene: GameScene,
@@ -46,6 +57,7 @@ export default function GamePage() {
       currentLevel,
       score: totalScore,
       customIconUrls,
+      gridState, // 传递网格状态
       onScoreChange: (newScore: number) => {
         setScore(newScore);
         
@@ -58,19 +70,20 @@ export default function GamePage() {
         handleGameOver();
       },
       onFirstMerge: (level: number) => {
-        // 记录首次合成（用于成就系统）
+        // 只在首次合成时显示庆祝特效
         if (isFirstMerge(level)) {
           setFirstMergeFlag(level);
+          
+          // 获取图标名称
+          const iconName = PRESET_ICON_NAMES[`lv${level}` as keyof typeof PRESET_ICON_NAMES] || `LV${level}`;
+          setCelebrationName(iconName);
+          setShowCelebration(true);
+          
+          // 2 秒后自动关闭
+          setTimeout(() => {
+            setShowCelebration(false);
+          }, 2000);
         }
-        
-        // 每次合成都显示庆祝特效
-        setCelebrationLevel(level);
-        setShowCelebration(true);
-        
-        // 2 秒后自动关闭
-        setTimeout(() => {
-          setShowCelebration(false);
-        }, 2000);
       },
     });
 
@@ -80,6 +93,10 @@ export default function GamePage() {
   }, []);
 
   const handleLevelComplete = async (finalScore: number) => {
+    // 获取当前网格状态
+    const scene = gameRef.current?.scene.getScene('GameScene') as GameScene;
+    const currentGridState = scene?.getGridState();
+
     // 保存进度
     if (user) {
       try {
@@ -91,7 +108,7 @@ export default function GamePage() {
       updateLocalProgress(mode, currentLevel + 1, finalScore);
     }
 
-    // 显示胜利弹窗
+    // 显示胜利弹窗，传递网格状态
     setTimeout(() => {
       navigate('/level-complete', {
         state: {
@@ -99,6 +116,7 @@ export default function GamePage() {
           currentLevel,
           nextLevel: currentLevel + 1,
           score: finalScore,
+          gridState: currentGridState, // 传递网格状态到下一关
         },
       });
     }, 500);
@@ -197,8 +215,8 @@ export default function GamePage() {
         <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 pointer-events-none">
           <div className="text-center animate-bounce">
             <div className="text-8xl mb-4">🎉</div>
-            <div className="text-4xl font-bold text-white mb-2">恭喜解锁！</div>
-            <div className="text-2xl text-yellow-300">LV{celebrationLevel}</div>
+            <div className="text-4xl font-bold text-white mb-2">恭喜合成</div>
+            <div className="text-3xl font-bold text-yellow-300">{celebrationName}</div>
           </div>
         </div>
       )}
